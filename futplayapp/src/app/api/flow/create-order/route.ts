@@ -116,7 +116,7 @@ export async function POST(request: Request) {
     }
     if (tieneVigente === true) {
       return NextResponse.json(
-        { error: "Ya tienes una membresía vigente. Podrás comprar otra cuando se agoten tus tokens o venza tu plan." },
+        { error: "Ya tienes una membresía vigente. Podrás comprar otra cuando se agoten tus tokens o venza tu plan. Si está congelada, pide reactivarla." },
         { status: 409 }
       );
     }

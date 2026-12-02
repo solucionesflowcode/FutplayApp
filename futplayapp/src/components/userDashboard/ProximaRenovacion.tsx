@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { vencimientoEfectivo } from "@/lib/congelamiento";
 import { CreditCard } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/client";
@@ -139,7 +140,8 @@ export default function ProximaRenovacion() {
     const diasTranscurridos = Math.max(0, Math.floor(elapsedMs / 86400000));
     const porcentajeMes = Math.round(Math.min((diasTranscurridos / diasDuracion) * 100, 100));
     const diasRestantes = Math.max(0, Math.ceil((vencimiento.getTime() - tiempoReferencia.getTime()) / 86400000));
-    const proximaRenovacion = vencimiento;
+    // Congelada: el vencimiento guardado recién se corre al reactivar.
+    const proximaRenovacion = new Date(vencimientoEfectivo(membresia, now));
 
     const formatoPeso = (n: number) =>
         new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(n);

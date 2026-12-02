@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/client";
+import { vencimientoEfectivo } from "@/lib/congelamiento";
 
 export type PagosBoletaItem = {
     id: string;
@@ -30,6 +31,7 @@ export type PagosMembresia = {
     tokens_restantes: number;
     fecha_inicio: string;
     fecha_vencimiento: string;
+    congelada: boolean;
     created_at: string;
     precio: number;
     tokens_mensuales: number;
@@ -93,7 +95,9 @@ export async function getMiMembresia(userId: string): Promise<PagosMembresia | n
         tokens_usados: data.tokens_usados,
         tokens_restantes: data.tokens_totales - data.tokens_usados,
         fecha_inicio: data.fecha_inicio,
-        fecha_vencimiento: data.fecha_vencimiento,
+        // Congelada: el vencimiento guardado recién se corre al reactivar.
+        fecha_vencimiento: vencimientoEfectivo(data),
+        congelada: data.congelada === true,
         created_at: data.created_at,
         precio: data.plan?.precio || 0,
         tokens_mensuales: data.plan?.tokens_mensuales || 0,

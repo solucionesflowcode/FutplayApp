@@ -14,6 +14,7 @@ import {
 import { getUsers, getPlanesAdmin, type Plan } from "@/data/plans";
 import type { Student } from "@/components/admin/StudentsTable";
 import { membresiasActuales } from "@/lib/membresia-actual";
+import { diasRestantes, reactivacionAutomatica, vencimientoEfectivo } from "@/lib/congelamiento";
 import {
   Button,
   CLASE_INPUT,
@@ -321,7 +322,8 @@ export default function MembresiasPage() {
           <Clock size={tamano} aria-hidden /> {cantidadHistorial(m.usuario_id)}
         </button>
       )}
-      {!m.congelada && m.estado && (
+      {/* Sin tokens también: si tiene una reserva futura, al congelar recupera su token. */}
+      {!m.congelada && (m.estado || (m.sin_tokens && new Date(m.fecha_vencimiento) > new Date())) && (
         <button type="button" onClick={() => { setHistorialDe(null); setFreezeAction({ m, action: "congelar" }); }} className="p-1.5 text-sky-600 hover:bg-sky-50 rounded-lg" title="Congelar" aria-label={`Congelar membresía de ${m.usuario_nombre}`}>
           <Snowflake size={tamano} />
         </button>
@@ -353,12 +355,19 @@ export default function MembresiasPage() {
     <StatusBadge estado={estadoDe(m)} title={m.sin_tokens && !m.congelada ? AYUDA_SIN_TOKENS : undefined} />
   );
 
+  // Congelada: la fecha guardada recién se corre al reactivar; se muestra la real.
+  const detalleCongelada = (m: MembresiaGestion) => {
+    const n = diasRestantes(m);
+    const auto = reactivacionAutomatica(m);
+    return `${n === 1 ? "Le queda 1 día" : `Le quedan ${n} días`}${auto ? ` · se reactiva sola el ${formatFecha(auto)}` : ""}`;
+  };
+
   const columnas: Columna<MembresiaGestion>[] = [
     { id: "alumno", encabezado: "Alumno", celda: (m) => <span className="font-semibold text-gray-900">{m.usuario_nombre}</span>, valorOrden: (m) => m.usuario_nombre },
     { id: "plan", encabezado: "Plan", celda: (m) => m.plan_nombre, valorOrden: (m) => m.plan_nombre },
     { id: "tokens", encabezado: "Tokens", celda: (m) => <span className="whitespace-nowrap">{textoTokens(m)}</span>, valorOrden: (m) => m.tokens_totales - m.tokens_usados },
     { id: "inicio", encabezado: "Inicio", celda: (m) => formatFecha(m.fecha_inicio), valorOrden: (m) => m.fecha_inicio, className: "whitespace-nowrap" },
-    { id: "vence", encabezado: "Vencimiento", celda: (m) => formatFecha(m.fecha_vencimiento), valorOrden: (m) => m.fecha_vencimiento, className: "whitespace-nowrap" },
+    { id: "vence", encabezado: "Vencimiento", celda: (m) => m.congelada ? <>{formatFecha(vencimientoEfectivo(m))}<span className="block text-[11px] text-amber-700">{detalleCongelada(m)}</span></> : formatFecha(m.fecha_vencimiento), valorOrden: (m) => vencimientoEfectivo(m), className: "whitespace-nowrap" },
     { id: "boleta", encabezado: "Boleta", celda: boleta, valorOrden: (m) => (m.boleta_id ? "0" : m.numero_boleta ? `1${m.numero_boleta}` : "2") },
     { id: "estado", encabezado: "Estado", celda: badge, valorOrden: (m) => estadoDe(m) },
     { id: "acciones", encabezado: "Acciones", celda: (m) => acciones(m, 16) },
@@ -431,7 +440,7 @@ export default function MembresiasPage() {
               <p className="text-xs text-gray-600">{m.plan_nombre} · {textoTokens(m)}</p>
               <p className="text-xs">{boleta(m)}</p>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-gray-500">Vence {formatFecha(m.fecha_vencimiento)}</span>
+                <span className="text-xs text-gray-500">{m.congelada ? detalleCongelada(m) : `Vence ${formatFecha(m.fecha_vencimiento)}`}</span>
                 {acciones(m, 16)}
               </div>
             </div>
@@ -607,7 +616,7 @@ export default function MembresiasPage() {
         }
         consecuencias={
           freezeAction?.action === "congelar"
-            ? ["El tiempo deja de correr y no puede reservar hasta reactivarla.", "Sus reservas futuras se cancelan y se le devuelven los tokens."]
+            ? ["El tiempo deja de correr y no puede reservar hasta reactivarla.", "Sus reservas futuras se cancelan y se le devuelven los tokens.", "No puede comprar otro plan mientras esté congelada.", "Si no la reactivas antes, se reactiva sola en 1 mes."]
             : ["El vencimiento se corre por los días que estuvo congelada.", "Vuelve a poder reservar con sus tokens."]
         }
         confirmLabel={freezeAction?.action === "congelar" ? "Congelar" : "Reactivar"}

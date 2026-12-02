@@ -58,7 +58,7 @@ type PaymentRecord = {
 type ActiveSubscription = {
     plan: string;
     planId: string;
-    estado: "activa" | "vencida" | "inactiva";
+    estado: "activa" | "vencida" | "inactiva" | "congelada";
     fecha_inicio: string;
     fecha_vencimiento: string;
     tokens_totales: number;
@@ -167,6 +167,8 @@ function PagosDashboard({ onNavigateCompra, userId }: { onNavigateCompra: () => 
                 return { bg: "bg-[#00A86B]/10", text: "text-[#00A86B]", dot: "bg-[#00A86B]", label: "Activa" };
             case "vencida":
                 return { bg: "bg-[#ba1a1a]/10", text: "text-[#ba1a1a]", dot: "bg-[#ba1a1a]", label: "Vencida" };
+            case "congelada":
+                return { bg: "bg-amber-100", text: "text-amber-700", dot: "bg-amber-500", label: "Congelada" };
             case "inactiva":
                 return { bg: "bg-gray-100", text: "text-gray-500", dot: "bg-gray-400", label: "Sin plan" };
         }
@@ -188,7 +190,7 @@ function PagosDashboard({ onNavigateCompra, userId }: { onNavigateCompra: () => 
                 metodo_pago_icon: "credit-card",
             };
         }
-        const estadoSub = membresiaActiva(rawMembresia.fecha_vencimiento) ? "activa" : "vencida";
+        const estadoSub = rawMembresia.congelada ? "congelada" : membresiaActiva(rawMembresia.fecha_vencimiento) ? "activa" : "vencida";
         return {
             plan: rawMembresia.plan_nombre,
             planId: rawMembresia.plan_id,

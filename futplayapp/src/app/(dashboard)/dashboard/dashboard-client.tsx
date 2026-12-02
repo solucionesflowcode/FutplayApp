@@ -34,15 +34,17 @@ export default function DashboardClient() {
         const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
+        const ahoraIso = new Date().toISOString();
         const [tieneFichaData, membreciaResponse] = await Promise.all([
             userHasFichaMedica(user.id),
             supabase
                 .from("membresia")
                 .select("congelada")
                 .eq("usuario_id", user.id)
-                .eq("estado", true)
-                .lte("fecha_inicio", new Date().toISOString())
-                .gte("fecha_vencimiento", new Date().toISOString())
+                // Congelada cuenta aunque haya pasado su vencimiento original (recién
+                // se corre al reactivar); si hay otra usable, esa va primero.
+                .or(`congelada.eq.true,and(estado.eq.true,fecha_inicio.lte."${ahoraIso}",fecha_vencimiento.gte."${ahoraIso}")`)
+                .order("congelada", { ascending: true })
                 .order("fecha_vencimiento", { ascending: false })
                 .limit(1)
                 .maybeSingle()
